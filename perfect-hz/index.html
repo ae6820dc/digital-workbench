@@ -1,1 +1,38 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perfect Hz Finder</title><style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#f3f4f6;color:#172033}main{max-width:760px;margin:auto;padding:24px}.box{background:#fff;border-radius:18px;padding:20px;border:1px solid #e5e7eb}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}input,button{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:10px}input{width:100%;min-width:0}button{cursor:pointer;margin-top:10px}.out{margin-top:16px;line-height:1.8;overflow-wrap:anywhere}@media(max-width:480px){main{padding:20px 12px}.box{padding:16px}.row{grid-template-columns:minmax(0,1fr)}button{width:100%;min-height:44px}}</style></head><body><main><h1>🎯 Perfect Hz Finder</h1><p>Megkeresi azokat az Hz értékeket, amelyeknél az 1/Hz tizedes alakja véges.</p><div class="box"><div class="row"><input id="a" type="number" inputmode="numeric" aria-label="Alsó határ (Hz)" value="30"><input id="b" type="number" inputmode="numeric" aria-label="Felső határ (Hz)" value="160"></div><button onclick="go()">Keresés</button><div id="o" class="out"></div></div></main><script>function finite(n){while(n%2===0)n/=2;while(n%5===0)n/=5;return n===1}function go(){let a=Math.max(1,Math.floor(+document.getElementById('a').value)),b=Math.min(100000,Math.floor(+document.getElementById('b').value)),o=document.getElementById('o');if(a>b){o.textContent='A kezdőérték legyen kisebb.';return}let r=[];for(let n=a;n<=b;n++)if(finite(n))r.push(n);o.innerHTML='Talált értékek: <b>'+r.length+'</b><br>'+r.join(', ');}</script></body></html>
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perfect Hz Finder</title><style>*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:#f3f4f6;color:#172033}main{max-width:760px;margin:auto;padding:24px}.box{background:#fff;border-radius:18px;padding:20px;border:1px solid #e5e7eb}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}input,button{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:10px}input{width:100%;min-width:0}button{cursor:pointer;margin-top:10px}.out{margin-top:16px;line-height:1.8;overflow-wrap:anywhere}@media(max-width:480px){main{padding:20px 12px}.box{padding:16px}.row{grid-template-columns:minmax(0,1fr)}button{width:100%;min-height:44px}}</style></head><body><main><h1>🎯 Perfect Hz Finder</h1><p>Megkeresi azokat az Hz értékeket, amelyeknél az 1/Hz tizedes alakja véges.</p><div class="box"><div class="row"><input id="a" type="text" inputmode="numeric" aria-label="Alsó határ (Hz)" value="30"><input id="b" type="text" inputmode="numeric" aria-label="Felső határ (Hz)" value="160"></div><button onclick="go()">Keresés</button><div id="o" class="out" aria-live="polite"></div></div></main><script>
+const lowerInput = document.getElementById('a');
+const upperInput = document.getElementById('b');
+const output = document.getElementById('o');
+
+function readBound(input) {
+  const match = input.value.trim().match(/^([+-]?)(\d*)[.,]?(\d*)$/);
+  if (!match || !(match[2] || match[3])) return null;
+  return BigInt((match[1] === '-' ? '-' : '') + (match[2] || '0'));
+}
+
+function go() {
+  const lower = readBound(lowerInput);
+  const upper = readBound(upperInput);
+  if (lower === null || upper === null) {
+    output.textContent = 'Adj meg két számot.';
+    return;
+  }
+  const minimum = lower < 1n ? 1n : lower;
+  if (minimum > upper) {
+    output.textContent = 'Az alsó határ ne legyen nagyobb a felsőnél, a felső pedig legyen legalább 1 Hz.';
+    return;
+  }
+
+  const matches = [];
+  // The prime factors of a terminating reciprocal's denominator can only be 2 and 5.
+  for (let powerOfFive = 1n; powerOfFive <= upper; powerOfFive *= 5n) {
+    for (let hz = powerOfFive; hz <= upper; hz *= 2n) {
+      if (hz >= minimum) matches.push(hz);
+    }
+  }
+  matches.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+
+  const count = document.createElement('b');
+  count.textContent = matches.length;
+  output.replaceChildren('Talált értékek: ', count, document.createElement('br'), matches.join(', '));
+}
+</script></body></html>
